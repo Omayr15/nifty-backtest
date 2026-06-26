@@ -16,6 +16,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AiAnalysis,
   BacktestSummary,
   CumulativeReturnPoint,
   DrawdownPoint,
@@ -586,6 +587,84 @@ export function useGetTrades<TData = Awaited<ReturnType<typeof getTrades>>, TErr
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getGetTradesQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetAiAnalysisUrl = () => {
+
+
+
+
+  return `/api/backtest/ai-analysis`
+}
+
+/**
+ * Uses Groq LLM to generate natural-language insights about the backtest results
+ * @summary Get AI-generated strategy analysis
+ */
+export const getAiAnalysis = async ( options?: RequestInit): Promise<AiAnalysis> => {
+
+  return customFetch<AiAnalysis>(getGetAiAnalysisUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAiAnalysisQueryKey = () => {
+    return [
+    `/api/backtest/ai-analysis`
+    ] as const;
+    }
+
+
+export const getGetAiAnalysisQueryOptions = <TData = Awaited<ReturnType<typeof getAiAnalysis>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAiAnalysis>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAiAnalysisQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAiAnalysis>>> = ({ signal }) => getAiAnalysis({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAiAnalysis>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAiAnalysisQueryResult = NonNullable<Awaited<ReturnType<typeof getAiAnalysis>>>
+export type GetAiAnalysisQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Get AI-generated strategy analysis
+ */
+
+export function useGetAiAnalysis<TData = Awaited<ReturnType<typeof getAiAnalysis>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAiAnalysis>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAiAnalysisQueryOptions(options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

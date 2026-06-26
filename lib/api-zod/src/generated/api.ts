@@ -106,3 +106,18 @@ export const GetTradesResponseItem = zod.object({
 export const GetTradesResponse = zod.array(GetTradesResponseItem)
 
 
+/**
+ * Uses Groq LLM to generate natural-language insights about the backtest results
+ * @summary Get AI-generated strategy analysis
+ */
+export const GetAiAnalysisResponse = zod.object({
+  "summary": zod.string(),
+  "returnAnalysis": zod.string(),
+  "riskAnalysis": zod.string(),
+  "tradeQuality": zod.string(),
+  "verdict": zod.string(),
+  "model": zod.string(),
+  "generatedAt": zod.string()
+})
+
+

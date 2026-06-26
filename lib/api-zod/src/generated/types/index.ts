@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './aiAnalysis';
 export * from './backtestSummary';
 export * from './cumulativeReturnPoint';
 export * from './drawdownPoint';

@@ -66,3 +66,13 @@ export interface Trade {
   daysHeld: number | null;
 }
 
+export interface AiAnalysis {
+  summary: string;
+  returnAnalysis: string;
+  riskAnalysis: string;
+  tradeQuality: string;
+  verdict: string;
+  model: string;
+  generatedAt: string;
+}
+

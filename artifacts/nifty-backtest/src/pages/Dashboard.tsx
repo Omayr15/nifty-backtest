@@ -6,16 +6,18 @@ import {
   useGetMonthlyReturns,
   useGetRegimeAnalysis,
   useGetTrades,
+  useGetAiAnalysis,
   getGetBacktestSummaryQueryKey,
   getGetCumulativeReturnsQueryKey,
   getGetDrawdownQueryKey,
   getGetMonthlyReturnsQueryKey,
   getGetRegimeAnalysisQueryKey,
   getGetTradesQueryKey,
+  getGetAiAnalysisQueryKey,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
-import { Moon, Sun, Printer, Download, ArrowUpIcon, ArrowDownIcon, RefreshCw, BarChart3Icon } from "lucide-react";
+import { Moon, Sun, Printer, Download, ArrowUpIcon, ArrowDownIcon, RefreshCw, BarChart3Icon, BrainCircuit, Sparkles } from "lucide-react";
 import { CSVLink } from "react-csv";
 import {
   AreaChart,
@@ -151,6 +153,7 @@ export default function Dashboard() {
   const monthlyQuery = useGetMonthlyReturns({ query: { queryKey: getGetMonthlyReturnsQueryKey() } });
   const regimeQuery = useGetRegimeAnalysis({ query: { queryKey: getGetRegimeAnalysisQueryKey() } });
   const tradesQuery = useGetTrades({ query: { queryKey: getGetTradesQueryKey() } });
+  const aiQuery = useGetAiAnalysis({ query: { queryKey: getGetAiAnalysisQueryKey(), staleTime: Infinity } });
 
   const isLoading = summaryQuery.isLoading || cumulativeQuery.isLoading || drawdownQuery.isLoading || monthlyQuery.isLoading || regimeQuery.isLoading || tradesQuery.isLoading;
   const isFetching = summaryQuery.isFetching || cumulativeQuery.isFetching || drawdownQuery.isFetching || monthlyQuery.isFetching || regimeQuery.isFetching || tradesQuery.isFetching;
@@ -165,6 +168,7 @@ export default function Dashboard() {
       queryClient.invalidateQueries({ queryKey: getGetMonthlyReturnsQueryKey() }),
       queryClient.invalidateQueries({ queryKey: getGetRegimeAnalysisQueryKey() }),
       queryClient.invalidateQueries({ queryKey: getGetTradesQueryKey() }),
+      queryClient.invalidateQueries({ queryKey: getGetAiAnalysisQueryKey() }),
     ]);
     setIsRefreshing(false);
   };
@@ -731,32 +735,90 @@ export default function Dashboard() {
           </CardContent>
         </Card>
 
-        {/* Insight Box */}
-        <div className="bg-[#0f172a] border border-blue-900/30 rounded-lg p-6 relative overflow-hidden shadow-lg">
-          <div className="absolute top-0 left-0 w-1 h-full bg-blue-500"></div>
-          <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
-            <BarChart3Icon className="w-5 h-5 text-blue-400" />
-            Strategic Takeaways
-          </h3>
-          <ul className="space-y-3 text-[15px] text-slate-300">
-            <li className="flex items-start gap-3">
-              <span className="text-blue-400 mt-1">•</span>
-              <span>The MA20 strategy significantly reduces drawdown (-18% vs -38% buy-and-hold) by avoiding the 2020 COVID crash</span>
-            </li>
-            <li className="flex items-start gap-3">
-              <span className="text-blue-400 mt-1">•</span>
-              <span>However it underperforms on total return due to whipsaw signals during the 2021-2024 bull market</span>
-            </li>
-            <li className="flex items-start gap-3">
-              <span className="text-blue-400 mt-1">•</span>
-              <span>The negative Sharpe reflects return below India's 6.5% risk-free rate — the strategy preserves capital but doesn't generate alpha</span>
-            </li>
-            <li className="flex items-start gap-3">
-              <span className="text-blue-400 mt-1">•</span>
-              <span>A dual MA crossover or volatility filter could reduce false entries and improve the Sharpe ratio</span>
-            </li>
-          </ul>
-        </div>
+        {/* AI Analysis Panel */}
+        <Card className="bg-card border-border shadow-sm overflow-hidden">
+          <CardHeader className="border-b border-border pb-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="flex items-center justify-center w-9 h-9 rounded-lg bg-primary/10">
+                  <BrainCircuit className="w-5 h-5 text-primary" />
+                </div>
+                <div>
+                  <CardTitle className="text-base font-semibold flex items-center gap-2">
+                    AI Strategy Analyst
+                    <span className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
+                      <Sparkles className="w-2.5 h-2.5" /> Groq · Llama 3.3 70B
+                    </span>
+                  </CardTitle>
+                  <p className="text-xs text-muted-foreground mt-0.5">Live analysis of your backtest by a quantitative finance LLM</p>
+                </div>
+              </div>
+              {aiQuery.data && (
+                <span className="text-[10px] text-muted-foreground font-mono hidden sm:block">
+                  Generated {new Date(aiQuery.data.generatedAt).toLocaleTimeString()}
+                </span>
+              )}
+            </div>
+          </CardHeader>
+          <CardContent className="pt-5">
+            {aiQuery.isLoading ? (
+              <div className="space-y-4">
+                <div className="flex items-center gap-2 text-sm text-muted-foreground mb-4">
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                  Asking Groq to analyse your backtest…
+                </div>
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <div key={i} className="space-y-1.5">
+                    <Skeleton className="h-3 w-24" />
+                    <Skeleton className="h-4 w-full" />
+                    <Skeleton className="h-4 w-5/6" />
+                  </div>
+                ))}
+              </div>
+            ) : aiQuery.error ? (
+              <div className="text-sm text-red-500 flex items-center gap-2 py-4">
+                <span>⚠</span> AI analysis unavailable — check your GROQ_API_KEY secret.
+              </div>
+            ) : aiQuery.data ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                {/* Summary spans full width */}
+                <div className="md:col-span-2 p-4 rounded-lg bg-primary/5 border border-primary/15">
+                  <p className="text-[10px] font-semibold uppercase tracking-widest text-primary mb-2">Executive Summary</p>
+                  <p className="text-sm text-foreground leading-relaxed">{aiQuery.data.summary}</p>
+                </div>
+
+                <div className="p-4 rounded-lg bg-muted/30 border border-border">
+                  <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground mb-2 flex items-center gap-1.5">
+                    <BarChart3Icon className="w-3 h-3" /> Return Analysis
+                  </p>
+                  <p className="text-sm text-foreground leading-relaxed">{aiQuery.data.returnAnalysis}</p>
+                </div>
+
+                <div className="p-4 rounded-lg bg-muted/30 border border-border">
+                  <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground mb-2 flex items-center gap-1.5">
+                    <ArrowDownIcon className="w-3 h-3" /> Risk Analysis
+                  </p>
+                  <p className="text-sm text-foreground leading-relaxed">{aiQuery.data.riskAnalysis}</p>
+                </div>
+
+                <div className="p-4 rounded-lg bg-muted/30 border border-border">
+                  <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground mb-2 flex items-center gap-1.5">
+                    <ArrowUpIcon className="w-3 h-3" /> Trade Quality
+                  </p>
+                  <p className="text-sm text-foreground leading-relaxed">{aiQuery.data.tradeQuality}</p>
+                </div>
+
+                {/* Verdict */}
+                <div className="p-4 rounded-lg bg-green-500/5 border border-green-500/20">
+                  <p className="text-[10px] font-semibold uppercase tracking-widest text-green-500 mb-2 flex items-center gap-1.5">
+                    <Sparkles className="w-3 h-3" /> Verdict
+                  </p>
+                  <p className="text-sm font-medium text-foreground leading-relaxed">{aiQuery.data.verdict}</p>
+                </div>
+              </div>
+            ) : null}
+          </CardContent>
+        </Card>
       </div>
     </div>
   );

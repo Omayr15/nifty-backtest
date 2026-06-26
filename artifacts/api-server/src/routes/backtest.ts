@@ -1,4 +1,5 @@
 import { Router, type IRouter } from "express";
+import Groq from "groq-sdk";
 import {
   GetBacktestSummaryResponse,
   GetCumulativeReturnsResponse,
@@ -6,6 +7,7 @@ import {
   GetMonthlyReturnsResponse,
   GetRegimeAnalysisResponse,
   GetTradesResponse,
+  GetAiAnalysisResponse,
 } from "@workspace/api-zod";
 
 const router: IRouter = Router();
@@ -314,6 +316,76 @@ router.get("/backtest/regime-analysis", (_req, res): void => {
 
 router.get("/backtest/trades", (_req, res): void => {
   res.json(GetTradesResponse.parse(trades));
+});
+
+const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
+
+let cachedAiAnalysis: ReturnType<typeof GetAiAnalysisResponse.parse> | null = null;
+
+router.get("/backtest/ai-analysis", async (req, res): Promise<void> => {
+  if (cachedAiAnalysis) {
+    res.json(cachedAiAnalysis);
+    return;
+  }
+
+  const s = summary;
+  const winningTrades = trades.filter(t => t.pnl !== null && t.pnl > 0).length;
+  const losingTrades = trades.filter(t => t.pnl !== null && t.pnl < 0).length;
+
+  const prompt = `You are a quantitative finance analyst specializing in Indian equity markets. Analyze the following Nifty 50 MA20 momentum backtest results from January 2020 to December 2024 and provide a professional, concise assessment.
+
+BACKTEST DATA:
+- Strategy: 20-day Moving Average crossover (long-only, no shorting)
+- Period: ${s.dataStartDate} to ${s.dataEndDate}
+- Strategy Total Return: ${s.strategyTotalReturn.toFixed(2)}%
+- Buy & Hold Total Return: ${s.buyHoldTotalReturn.toFixed(2)}%
+- Strategy Annualized Return: ${s.strategyAnnualizedReturn.toFixed(2)}%
+- Buy & Hold Annualized Return: ${s.buyHoldAnnualizedReturn.toFixed(2)}%
+- Strategy Sharpe Ratio: ${s.strategySharpe.toFixed(2)} (risk-free: ${s.riskFreeRate}%)
+- Buy & Hold Sharpe Ratio: ${s.buyHoldSharpe.toFixed(2)}
+- Strategy Max Drawdown: ${s.strategyMaxDrawdown.toFixed(2)}%
+- Buy & Hold Max Drawdown: ${s.buyHoldMaxDrawdown.toFixed(2)}%
+- Strategy Volatility: ${s.strategyVolatility.toFixed(2)}%
+- Buy & Hold Volatility: ${s.buyHoldVolatility.toFixed(2)}%
+- Win Rate: ${s.winRate.toFixed(2)}%
+- Time in Market: ${s.timeInMarket.toFixed(2)}%
+- Number of Trades: ${s.numberOfTrades} (${winningTrades} winning, ${losingTrades} losing)
+
+Respond ONLY with a JSON object (no markdown, no extra text) with exactly these 5 string fields:
+{
+  "summary": "2-3 sentence executive summary of overall performance",
+  "returnAnalysis": "2-3 sentences analyzing return profile vs buy-and-hold, including the alpha/underperformance and why the MA20 strategy behaved this way during 2020-2024",
+  "riskAnalysis": "2-3 sentences on risk-adjusted performance: Sharpe ratio interpretation, drawdown comparison, and volatility reduction",
+  "tradeQuality": "2-3 sentences on trade execution quality: win rate context, time-in-market efficiency, and trade frequency",
+  "verdict": "1 clear sentence verdict — is this strategy worth deploying on Nifty 50 and why"
+}`;
+
+  try {
+    const completion = await groq.chat.completions.create({
+      model: "llama-3.3-70b-versatile",
+      messages: [{ role: "user", content: prompt }],
+      temperature: 0.3,
+      max_tokens: 800,
+    });
+
+    const raw = completion.choices[0]?.message?.content ?? "{}";
+    const parsed = JSON.parse(raw.trim());
+
+    cachedAiAnalysis = GetAiAnalysisResponse.parse({
+      summary: parsed.summary ?? "",
+      returnAnalysis: parsed.returnAnalysis ?? "",
+      riskAnalysis: parsed.riskAnalysis ?? "",
+      tradeQuality: parsed.tradeQuality ?? "",
+      verdict: parsed.verdict ?? "",
+      model: completion.model,
+      generatedAt: new Date().toISOString(),
+    });
+
+    res.json(cachedAiAnalysis);
+  } catch (err) {
+    req.log?.error(err, "Groq AI analysis failed");
+    res.status(500).json({ error: "AI analysis unavailable" });
+  }
 });
 
 export default router;

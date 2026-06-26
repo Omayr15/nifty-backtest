@@ -118,6 +118,20 @@ paths:
                 items:
                   $ref: "#/components/schemas/Trade"
 
+  /backtest/ai-analysis:
+    get:
+      operationId: getAiAnalysis
+      tags: [backtest]
+      summary: Get AI-generated strategy analysis
+      description: Uses Groq LLM to generate natural-language insights about the backtest results
+      responses:
+        "200":
+          description: AI-generated analysis
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiAnalysis"
+
 components:
   schemas:
     HealthStatus:
@@ -268,3 +282,29 @@ components:
           type: ["number", "null"]
         daysHeld:
           type: ["integer", "null"]
+
+    AiAnalysis:
+      type: object
+      required:
+        - summary
+        - returnAnalysis
+        - riskAnalysis
+        - tradeQuality
+        - verdict
+        - model
+        - generatedAt
+      properties:
+        summary:
+          type: string
+        returnAnalysis:
+          type: string
+        riskAnalysis:
+          type: string
+        tradeQuality:
+          type: string
+        verdict:
+          type: string
+        model:
+          type: string
+        generatedAt:
+          type: string
