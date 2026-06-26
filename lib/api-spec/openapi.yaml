@@ -1,15 +1,16 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Nifty 50 Momentum Strategy Backtest API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: backtest
+    description: Backtest data endpoints
 paths:
   /healthz:
     get:
@@ -24,6 +25,99 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /backtest/summary:
+    get:
+      operationId: getBacktestSummary
+      tags: [backtest]
+      summary: Get backtest KPI summary
+      description: Returns all KPI metrics comparing strategy vs buy-and-hold
+      responses:
+        "200":
+          description: Backtest summary metrics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BacktestSummary"
+
+  /backtest/cumulative-returns:
+    get:
+      operationId: getCumulativeReturns
+      tags: [backtest]
+      summary: Get daily cumulative returns
+      description: Returns time series of cumulative returns for strategy and buy-and-hold
+      responses:
+        "200":
+          description: Array of daily return data points
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CumulativeReturnPoint"
+
+  /backtest/drawdown:
+    get:
+      operationId: getDrawdown
+      tags: [backtest]
+      summary: Get drawdown series
+      description: Returns time series of drawdown for strategy and buy-and-hold
+      responses:
+        "200":
+          description: Array of drawdown data points
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DrawdownPoint"
+
+  /backtest/monthly-returns:
+    get:
+      operationId: getMonthlyReturns
+      tags: [backtest]
+      summary: Get monthly returns breakdown
+      description: Returns monthly return percentages for strategy and buy-and-hold
+      responses:
+        "200":
+          description: Array of monthly return data
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MonthlyReturn"
+
+  /backtest/regime-analysis:
+    get:
+      operationId: getRegimeAnalysis
+      tags: [backtest]
+      summary: Get bull/bear regime analysis
+      description: Returns strategy performance in bull vs bear market regimes
+      responses:
+        "200":
+          description: Regime analysis data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RegimeAnalysis"
+
+  /backtest/trades:
+    get:
+      operationId: getTrades
+      tags: [backtest]
+      summary: Get trade list
+      description: Returns list of all trades executed by the strategy
+      responses:
+        "200":
+          description: Array of trades
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Trade"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +128,143 @@ components:
       required:
         - status
 
+    BacktestSummary:
+      type: object
+      required:
+        - strategyTotalReturn
+        - buyHoldTotalReturn
+        - strategyAnnualizedReturn
+        - buyHoldAnnualizedReturn
+        - strategyVolatility
+        - buyHoldVolatility
+        - strategySharpe
+        - buyHoldSharpe
+        - strategyMaxDrawdown
+        - buyHoldMaxDrawdown
+        - winRate
+        - timeInMarket
+        - numberOfTrades
+        - riskFreeRate
+        - dataStartDate
+        - dataEndDate
+      properties:
+        strategyTotalReturn:
+          type: number
+        buyHoldTotalReturn:
+          type: number
+        strategyAnnualizedReturn:
+          type: number
+        buyHoldAnnualizedReturn:
+          type: number
+        strategyVolatility:
+          type: number
+        buyHoldVolatility:
+          type: number
+        strategySharpe:
+          type: number
+        buyHoldSharpe:
+          type: number
+        strategyMaxDrawdown:
+          type: number
+        buyHoldMaxDrawdown:
+          type: number
+        winRate:
+          type: number
+        timeInMarket:
+          type: number
+        numberOfTrades:
+          type: integer
+        riskFreeRate:
+          type: number
+        dataStartDate:
+          type: string
+        dataEndDate:
+          type: string
+
+    CumulativeReturnPoint:
+      type: object
+      required:
+        - date
+        - strategy
+        - buyHold
+        - price
+      properties:
+        date:
+          type: string
+        strategy:
+          type: number
+        buyHold:
+          type: number
+        price:
+          type: number
+
+    DrawdownPoint:
+      type: object
+      required:
+        - date
+        - strategyDrawdown
+        - buyHoldDrawdown
+      properties:
+        date:
+          type: string
+        strategyDrawdown:
+          type: number
+        buyHoldDrawdown:
+          type: number
+
+    MonthlyReturn:
+      type: object
+      required:
+        - month
+        - strategy
+        - buyHold
+      properties:
+        month:
+          type: string
+        strategy:
+          type: number
+        buyHold:
+          type: number
+
+    RegimeAnalysis:
+      type: object
+      required:
+        - bullStrategyReturn
+        - bullBuyHoldReturn
+        - bearStrategyReturn
+        - bearBuyHoldReturn
+        - bullDays
+        - bearDays
+      properties:
+        bullStrategyReturn:
+          type: number
+        bullBuyHoldReturn:
+          type: number
+        bearStrategyReturn:
+          type: number
+        bearBuyHoldReturn:
+          type: number
+        bullDays:
+          type: integer
+        bearDays:
+          type: integer
+
+    Trade:
+      type: object
+      required:
+        - date
+        - action
+        - price
+        - pnl
+        - daysHeld
+      properties:
+        date:
+          type: string
+        action:
+          type: string
+        price:
+          type: number
+        pnl:
+          type: ["number", "null"]
+        daysHeld:
+          type: ["integer", "null"]

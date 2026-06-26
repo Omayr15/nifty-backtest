@@ -1,0 +1,31 @@
+kind = "data-app"
+previewPath = "/"
+title = "Nifty 50 Momentum Strategy"
+version = "1.0.0"
+id = "artifacts/nifty-backtest"
+router = "path"
+
+[[integratedSkills]]
+name = "data-visualization"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 22538
+
+[services.development]
+run = "pnpm --filter @workspace/nifty-backtest run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/nifty-backtest", "run", "build" ]
+publicDir = "artifacts/nifty-backtest/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "22538"
+BASE_PATH = "/"

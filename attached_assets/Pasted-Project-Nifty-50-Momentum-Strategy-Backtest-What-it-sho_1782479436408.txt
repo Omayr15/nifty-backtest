@@ -1,0 +1,85 @@
+Project: Nifty 50 Momentum Strategy Backtest
+What it should do:
+
+Build a momentum trading strategy on Nifty 50 index data and backtest it against a buy & hold benchmark. The strategy uses moving average signals to decide when to be in or out of the market.
+Dataset:
+
+Use yfinance to pull real Nifty 50 data (^NSEI) from 2020-01-01 to 2024-12-31. If yfinance doesn't work, use NSE's publicly available CSV data or simulate realistic Nifty-like price data (start ~11,000, end ~22,000, ~17% annual volatility).
+Strategy logic:
+
+Calculate 20-day moving average (MA20) and 50-day moving average (MA50)
+Signal: if Close > MA20 → long next day (position = 1), else cash (position = 0)
+Shift signal by 1 day to avoid look-ahead bias
+No shorting
+
+Python backend — backtest.py:
+Must calculate and print all of these:
+
+Annualized return (strategy vs buy & hold)
+Annualized volatility
+Sharpe ratio (use 6.5% risk-free rate for India)
+Maximum drawdown
+Win rate
+Total return
+Number of trades
+% time in market
+Regime analysis: strategy return in bull periods (price > MA50) vs bear periods (price < MA50)
+Monthly returns breakdown
+
+Libraries to use: pandas, numpy, matplotlib, yfinance
+Frontend — index.html:
+A single self-contained HTML file (no frameworks, no build tools, just HTML + CSS + JS) that acts as a full dashboard. Must include:
+
+A clean header with project title, subtitle, and tags (Python, pandas, Nifty 50, Momentum)
+KPI metric cards row showing:
+
+Strategy total return
+Buy & hold total return
+Sharpe ratio (with comparison to benchmark)
+Max drawdown (with comparison to benchmark)
+Win rate
+% time in market
+
+
+Cumulative returns line chart (strategy vs buy & hold) using Chart.js — both lines clearly labelled, grid lines, proper axis formatting
+Two side-by-side smaller charts:
+
+Drawdown area chart (red fill)
+Monthly returns bar chart (green for positive, red for negative)
+
+
+Signal logic table with columns: Condition, Signal (colored badge), Action, Rationale
+Regime analysis horizontal bar chart (bull vs bear performance)
+An insight/conclusion box at the bottom explaining what the results mean
+
+Styling requirements:
+
+Dark navy and white color scheme, professional and clean
+Responsive layout
+No external CSS frameworks — pure CSS only
+Charts via Chart.js CDN only
+Should look like something from a professional finance analytics firm, not a student assignment
+Metric cards with subtle background, proper typography
+
+File structure to deliver:
+project/
+├── backtest.py         ← full Python backtest script
+├── index.html          ← standalone dashboard (all CSS+JS inline)
+├── requirements.txt    ← yfinance, pandas, numpy, matplotlib
+└── README.md           ← project description, how to run, what the results mean
+README must include:
+
+Project title and one-line description
+Motivation (came from studying EMH and technical indicators in Finance Management — wanted to test theory vs reality)
+How to run (pip install -r requirements.txt then python backtest.py)
+Results summary (actual numbers from the backtest)
+Key insight (strategy underperforms in bull market but reduces drawdown — explain why)
+What could be improved (dual MA crossover, volatility filter, adding short positions)
+
+Important details:
+
+All code must be clean and well-commented — explain what each section does
+backtest.py should print a formatted results table to terminal, not just raw numbers
+The HTML dashboard should work by just opening the file in a browser — no server needed
+Use realistic data — if simulating, make it match Nifty's actual behavior (bull run 2020-2024, Covid crash in March 2020, recovery)
+Charts must have proper labels, legends, and tooltips on hover
